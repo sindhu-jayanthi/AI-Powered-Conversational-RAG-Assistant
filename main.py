@@ -7,7 +7,7 @@ from database.models import User, ChatSession
 from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
-from services.active_document_service import get_active_document
+from services.active_document_service import get_active_document, set_active_document
 from services.title_service import generate_chat_title
 from services.chat_history_service import get_chat_history
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request
@@ -100,6 +100,13 @@ async def upload_document(
             request.app.state.embeddings
         )
 
+        # Persist original filename alongside internal UUID file_name
+        set_active_document(
+            document_id=result["document_id"],
+            file_name=result["file_name"],
+            original_filename=file.filename
+        )
+
         return {
             "success": True,
             "original_filename": file.filename,
@@ -173,6 +180,7 @@ async def chat_with_document(
                 )
 
             current_title = chat_session.title
+            session_document_name = chat_session.document_name
 
         # Step 3: Generate the conversational RAG response
         response = await conversational_rag(
@@ -214,7 +222,7 @@ async def chat_with_document(
 
             metadata = document.metadata
 
-            file_name = metadata.get(
+            file_name = session_document_name or metadata.get(
                 "file_name",
                 "Unknown"
             )
@@ -277,7 +285,7 @@ async def create_chat_session():
         )
 
     document_id = active_document.get("document_id")
-    document_name = active_document.get("file_name")
+    document_name = active_document.get("original_filename") or active_document.get("file_name")
 
     if not document_id or not document_name:
         raise HTTPException(

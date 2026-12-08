@@ -6,11 +6,13 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ACTIVE_DOCUMENT_FILE = PROJECT_ROOT / "active_document.json"
 
 
-def set_active_document(document_id: str, file_name: str): #saves the latest uploaded document's ID and filename.
+def set_active_document(document_id: str, file_name: str, original_filename: str | None = None): #saves the latest uploaded document's ID, stored filename, and original filename.
     data = {
         "document_id": document_id,
         "file_name": file_name
     }
+    if original_filename:
+        data["original_filename"] = original_filename
 
     ACTIVE_DOCUMENT_FILE.write_text(
         json.dumps(data, indent=4),

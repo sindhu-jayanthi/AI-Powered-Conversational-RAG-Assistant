@@ -17,5 +17,6 @@ asyncpg
 fastapi
 uvicorn
 python-multipart
+langchain-groq
 
 

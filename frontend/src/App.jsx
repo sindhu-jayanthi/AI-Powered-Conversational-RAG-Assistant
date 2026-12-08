@@ -73,15 +73,15 @@ function extractDocumentFromRecord(record) {
     '';
 
   const fileName =
-    record.document_filename ??
-    record.document_name ??
     record.original_filename ??
-    record.file_name ??
-    record.filename ??
-    nestedDoc?.document_filename ??
-    nestedDoc?.document_name ??
     nestedDoc?.original_filename ??
+    record.document_name ??
+    nestedDoc?.document_name ??
+    record.document_filename ??
+    nestedDoc?.document_filename ??
+    record.file_name ??
     nestedDoc?.file_name ??
+    record.filename ??
     nestedDoc?.filename ??
     '';
 
@@ -485,11 +485,21 @@ export default function App() {
         targetSessionId = created.session_id;
         sessionCreatedNow = true;
 
-        const createdDoc = hasDocumentFields(created)
+        const rawCreatedDoc = hasDocumentFields(created)
           ? extractDocumentFromRecord(created) || EMPTY_DOCUMENT
           : docForNewSession.status === 'indexed'
           ? docForNewSession
           : EMPTY_DOCUMENT;
+
+        const createdDoc =
+          rawCreatedDoc.status === 'indexed' &&
+          docForNewSession.status === 'indexed' &&
+          docForNewSession.fileName &&
+          docForNewSession.storedFileName &&
+          rawCreatedDoc.fileName === docForNewSession.storedFileName &&
+          docForNewSession.fileName !== docForNewSession.storedFileName
+            ? { ...rawCreatedDoc, fileName: docForNewSession.fileName }
+            : rawCreatedDoc;
 
         if (createdDoc.status === 'indexed') {
           sessionDocsRef.current[targetSessionId] = createdDoc;
