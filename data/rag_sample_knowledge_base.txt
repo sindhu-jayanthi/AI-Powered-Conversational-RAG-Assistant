@@ -1,0 +1,182 @@
+ACME TECHNOLOGY SERVICES
+CUSTOMER SUPPORT KNOWLEDGE BASE
+Sample document for testing a Retrieval-Augmented Generation (RAG) application
+
+DOCUMENT VERSION: 1.0
+LAST UPDATED: 6 December 2026
+
+============================================================
+1. COMPANY OVERVIEW
+============================================================
+
+Acme Technology Services provides cloud-based project management software for small
+businesses and growing teams. The platform helps users manage projects, assign tasks,
+share files, track deadlines, and communicate with team members.
+
+The service is available through a web browser. Users can access their workspaces
+after creating an account and signing in with their registered email address.
+
+============================================================
+2. ACCOUNT CREATION AND LOGIN
+============================================================
+
+How do I create an account?
+Visit the Acme website and select the Sign Up option. Enter your name, work email
+address, and a password. Submit the registration form and follow the instructions in
+the verification email. Once your email address is verified, you can sign in.
+
+I did not receive the verification email. What should I do?
+First, check your spam or junk folder. Confirm that you entered the correct email
+address. Wait a few minutes and use the Resend Verification Email option on the
+sign-in page. If the email still does not arrive, contact customer support.
+
+I forgot my password. How can I reset it?
+Select Forgot Password on the sign-in page. Enter the email address associated with
+your account. You will receive a password-reset link. Open the link and create a new
+password. For security, the reset link expires after 30 minutes.
+
+Can I change my registered email address?
+Yes. Sign in, open Account Settings, and select Profile. Choose Change Email Address.
+Enter the new address and complete the verification process. The new email becomes
+the account's primary sign-in address after verification.
+
+============================================================
+3. PROJECTS AND TASKS
+============================================================
+
+How do I create a project?
+Open the Projects page and select New Project. Enter a project name and description.
+You can optionally set a start date and a target completion date. Select Create Project
+to save it. The project owner can invite team members after creation.
+
+How do I assign a task to a team member?
+Open the relevant project and select Add Task. Enter the task title and description.
+Choose an assignee from the project member list and set a due date if required.
+Select Save Task. The assigned member will see the task in their task list.
+
+Can I change a task's due date?
+Yes. Open the task, select Edit, and update the due date. Save your changes. Members
+with access to the project can see the updated due date.
+
+Can a deleted task be restored?
+Deleted tasks are retained in the Trash for 30 days. A project owner or administrator
+can open the Trash section and select Restore. After 30 days, deleted tasks are
+permanently removed and cannot be restored through the application.
+
+============================================================
+4. FILE UPLOADS AND STORAGE
+============================================================
+
+Which file types can I upload?
+The platform supports PDF, DOCX, XLSX, PNG, and JPG files.
+
+What is the maximum file size?
+The maximum size for a single file upload is 25 MB. Files larger than this limit must
+be compressed or divided before uploading.
+
+Where can I find uploaded files?
+Open the project and select the Files tab. Files are displayed in the order they were
+uploaded. Users can preview supported files or download them if they have permission.
+
+Why did my upload fail?
+Check that the file is one of the supported formats and is no larger than 25 MB.
+Confirm that your internet connection is stable. If the upload continues to fail,
+refresh the page and try again. Contact support if the problem persists.
+
+============================================================
+5. SUBSCRIPTION AND BILLING
+============================================================
+
+What plans are available?
+Acme offers three subscription plans:
+
+Starter:
+- Intended for individuals and small teams.
+- Supports up to 5 users.
+- Includes basic project and task management.
+
+Professional:
+- Intended for growing teams.
+- Supports up to 25 users.
+- Includes advanced reporting and file sharing.
+
+Business:
+- Intended for larger organisations.
+- Supports up to 100 users.
+- Includes priority support and administrative controls.
+
+How can I update my payment method?
+Open Account Settings and select Billing. Choose Payment Method, enter the updated
+payment details, and save. The new payment method will be used for the next billing
+cycle, subject to the payment provider's processing rules.
+
+How do I cancel my subscription?
+An account owner can open Account Settings, select Billing, and choose Cancel Plan.
+Follow the confirmation steps. Access remains available until the end of the current
+paid billing period unless the cancellation screen states otherwise.
+
+============================================================
+6. TROUBLESHOOTING
+============================================================
+
+The dashboard is loading slowly. What can I do?
+Check your internet connection and refresh the page. Close unused browser tabs and
+try again using the latest version of Chrome, Edge, Firefox, or Safari. If the issue
+continues, record the approximate time and contact support.
+
+I cannot see a project shared with me.
+Confirm that you are signed in with the email address to which the invitation was sent.
+Ask the project owner to verify that the invitation was sent successfully. If you
+accepted the invitation but still cannot see the project, sign out and sign in again.
+
+The application displays an unexpected error.
+Refresh the page once. If the error remains, note the action you were performing and
+copy the exact error message. Contact support and include the browser name, the time
+the issue occurred, and the steps that caused it. Do not send your password.
+
+============================================================
+7. CUSTOMER SUPPORT
+============================================================
+
+How can I contact customer support?
+Send an email to support@acme-example.com. Include a short description of the issue,
+the email address registered to your account, and any relevant error message.
+Never include your password or full payment card details.
+
+What are the support hours?
+The support team is available Monday to Friday, 9:00 AM to 6:00 PM India Standard
+Time, excluding public holidays.
+
+What information should I provide when reporting a technical issue?
+Please provide:
+- A brief description of the problem.
+- The steps required to reproduce it.
+- The date and approximate time of the issue.
+- Your browser and operating system.
+- A screenshot, if it does not contain sensitive information.
+
+============================================================
+8. RAG TEST QUESTIONS
+============================================================
+
+Use these questions to test your RAG application after uploading this document:
+
+1. What is the maximum file upload size?
+2. Which file formats does Acme support?
+3. How long does a password-reset link remain valid?
+4. How many users can join the Professional plan?
+5. Can a deleted task be restored?
+6. What should a user do if they do not receive a verification email?
+7. Where can users find project files?
+8. What are the customer support hours?
+9. What information should be included in a technical support request?
+10. Does the document say that scanned PDFs are supported?
+
+Expected behaviour:
+- Answers should be based only on information in this document.
+- If the answer is not present, the assistant should clearly say that the document
+  does not contain enough information.
+- The assistant should not invent policies, prices, contact details, or capabilities.
+- Where possible, return the source section or page metadata used to answer.
+
+END OF SAMPLE KNOWLEDGE BASE
