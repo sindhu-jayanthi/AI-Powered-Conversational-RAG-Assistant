@@ -7,6 +7,7 @@ from database.models import User, ChatSession
 from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
+from services.active_document_service import get_active_document
 from services.title_service import generate_chat_title
 from services.chat_history_service import get_chat_history
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request
@@ -157,10 +158,18 @@ async def chat_with_document(
 
             chat_session = result.scalar_one_or_none()
 
+
             if chat_session is None:
                 raise HTTPException(
                     status_code=404,
                     detail="Chat session not found"
+                )
+            # Retrieve document associated with this session
+            document_id = chat_session.document_id
+            if not document_id:
+                raise HTTPException(
+                    status_code=409,
+                    detail="No document is associated with this conversation."
                 )
 
             current_title = chat_session.title
@@ -169,6 +178,7 @@ async def chat_with_document(
         response = await conversational_rag(
             embeddings=request.app.state.embeddings,
             session_id=str(session_uuid),
+            document_id=document_id,
             question=chat_request.question
         )
 
@@ -253,31 +263,56 @@ async def chat_with_document(
 GUEST_EMAIL = "guest@rag-chatbot.local"
 
 
+
 @app.post("/sessions")
 async def create_chat_session():
+
+    # Step 1: Get the currently active document
+    active_document = get_active_document()
+
+    if not active_document:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a document before starting a conversation"
+        )
+
+    document_id = active_document.get("document_id")
+    document_name = active_document.get("file_name")
+
+    if not document_id or not document_name:
+        raise HTTPException(
+            status_code=400,
+            detail="Active document information is incomplete"
+        )
+
     async with AsyncSessionLocal() as db:
         try:
-            # 1. Find the development guest user
+            # Step 2: Find the development guest user
             result = await db.execute(
-                select(User).where(User.email == GUEST_EMAIL)
+                select(User).where(
+                    User.email == GUEST_EMAIL
+                )
             )
+
             guest_user = result.scalar_one_or_none()
 
-            # 2. Create the guest user if it doesn't exist
+            # Step 3: Create guest user if necessary
             if guest_user is None:
                 guest_user = User(email=GUEST_EMAIL)
                 db.add(guest_user)
                 await db.flush()
 
-            # 3. Create a new chat session
+            # Step 4: Create session with document association
             new_session = ChatSession(
                 user_id=guest_user.id,
-                title="New Chat"
+                title="New Chat",
+                document_id=document_id,
+                document_name=document_name
             )
 
             db.add(new_session)
 
-            # 4. Save the session in PostgreSQL
+            # Step 5: Save session
             await db.commit()
             await db.refresh(new_session)
 
@@ -285,11 +320,16 @@ async def create_chat_session():
                 "success": True,
                 "session_id": str(new_session.id),
                 "title": new_session.title,
-                "created_at": new_session.created_at.isoformat()
+                "created_at": new_session.created_at.isoformat(),
+                "document_id": new_session.document_id,
+                "document_name": new_session.document_name
             }
 
-        except Exception:
+        except Exception as error:
             await db.rollback()
+
+            print(f"Session creation error: {error}")
+
             raise HTTPException(
                 status_code=500,
                 detail="Unable to create chat session"
@@ -327,6 +367,8 @@ async def get_sessions():
                 {
                     "session_id": str(session.id),
                     "title": session.title,
+                    "document_id": session.document_id,
+                    "document_name": session.document_name,
                     "created_at": session.created_at.isoformat()
                 }
                 for session in sessions
@@ -354,6 +396,9 @@ async def get_session_messages(session_id: UUID):
                 status_code=404,
                 detail="Chat session not found"
             )
+    document_id = chat_session.document_id
+    document_name = chat_session.document_name
+    title = chat_session.title
 
     # 2. Retrieve messages from LangChain PostgreSQL history
     history_store, connection = await get_chat_history(
@@ -366,6 +411,9 @@ async def get_session_messages(session_id: UUID):
         return {
             "success": True,
             "session_id": str(session_id),
+            "title": title,
+            "document_id": document_id,
+            "document_name": document_name,
             "total_messages": len(messages),
             "messages": [
                 {

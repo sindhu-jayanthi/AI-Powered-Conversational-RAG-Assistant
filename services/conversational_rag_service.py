@@ -2,7 +2,7 @@
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import HumanMessage, AIMessage
-from services.active_document_service import get_active_document
+
 from services.vector_service import (
     load_vector_store,
     get_document_retriever
@@ -43,15 +43,8 @@ def create_question_rewriter(llm):
     return prompt | llm | StrOutputParser()
 
 
-async def conversational_rag(embeddings, session_id: str, question: str):
-    active_document = get_active_document()
+async def conversational_rag(embeddings, session_id: str,document_id: str, question: str):
 
-    if not active_document:
-        raise ValueError(
-            "No active document found. Please upload a document first."
-        )
-
-    document_id = active_document["document_id"]
 
     vector_store = load_vector_store(
         embeddings=embeddings,

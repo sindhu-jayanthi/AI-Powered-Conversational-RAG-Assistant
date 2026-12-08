@@ -67,7 +67,15 @@ class ChatSession(Base):
         cascade="all, delete-orphan"
     )
 
+    document_id: Mapped[str | None] = mapped_column(
+        String(36),
+        nullable=True
+    )
 
+    document_name: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True
+    )
 
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
