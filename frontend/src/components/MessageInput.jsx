@@ -3,9 +3,11 @@ import { ArrowRight, Paperclip } from 'lucide-react';
 
 export default function MessageInput({
   activeDocument,
+  hasActiveSession = false,
   isGenerating,
   onSendMessage,
   onOpenUploadModal,
+  onMissingSessionDocument,
 }) {
   const [question, setQuestion] = useState('');
   const textareaRef = useRef(null);
@@ -26,6 +28,10 @@ export default function MessageInput({
     if (!trimmed || isGenerating) return;
 
     if (activeDocument.status !== 'indexed') {
+      if (hasActiveSession && typeof onMissingSessionDocument === 'function') {
+        onMissingSessionDocument();
+        return;
+      }
       onOpenUploadModal();
       return;
     }

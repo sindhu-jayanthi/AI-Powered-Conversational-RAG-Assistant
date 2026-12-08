@@ -47,19 +47,8 @@ export async function fetchSessions() {
   return requestJson('/sessions', { method: 'GET' });
 }
 
-export async function createSession({ documentId, documentFilename } = {}) {
-  const payload = {};
-  if (documentId) {
-    payload.document_id = documentId;
-  }
-  if (documentFilename) {
-    payload.document_filename = documentFilename;
-  }
-
-  return requestJson('/sessions', {
-    method: 'POST',
-    ...(Object.keys(payload).length > 0 ? { body: JSON.stringify(payload) } : {}),
-  });
+export async function createSession() {
+  return requestJson('/sessions', { method: 'POST' });
 }
 
 export async function fetchSessionMessages(sessionId) {

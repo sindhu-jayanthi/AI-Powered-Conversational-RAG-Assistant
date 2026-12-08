@@ -13,6 +13,7 @@ import {
 } from './services/api';
 
 const ACTIVE_DOC_STORAGE_KEY = 'rag_active_document_v1';
+const SELECTED_SESSION_STORAGE_KEY = 'rag_selected_session_id_v1';
 const SOURCES_CACHE_KEY = 'rag_message_sources_v1';
 
 const EMPTY_DOCUMENT = {
@@ -185,6 +186,31 @@ function saveCachedSources(sessionId, messageIndex, sources) {
   }
 }
 
+function loadStoredSessionId() {
+  try {
+    return localStorage.getItem(SELECTED_SESSION_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredSessionId(sessionId) {
+  if (!sessionId) return;
+  try {
+    localStorage.setItem(SELECTED_SESSION_STORAGE_KEY, String(sessionId));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearStoredSessionId() {
+  try {
+    localStorage.removeItem(SELECTED_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export default function App() {
   const [activeDocument, setActiveDocument] = useState(loadStoredDocument);
   const [uploadState, setUploadState] = useState(INITIAL_UPLOAD_STATE);
@@ -203,7 +229,6 @@ export default function App() {
   const isSendingRef = useRef(false);
   const latestSessionRequestRef = useRef(0);
   const sessionDocsRef = useRef({});
-  const initialActiveDocStatusRef = useRef(activeDocument.status);
 
   const displayedDocument = activeSessionId
     ? selectedSessionDocument || EMPTY_DOCUMENT
@@ -260,8 +285,8 @@ export default function App() {
               ? {
                   ...session,
                   ...(data.title ? { title: data.title } : {}),
-                  document_id: docFromMessages.documentId || null,
-                  document_filename: docFromMessages.fileName || null,
+                  document_id: data.document_id ?? (docFromMessages.documentId || null),
+                  document_name: data.document_name ?? (docFromMessages.fileName || null),
                 }
               : session
           )
@@ -289,14 +314,20 @@ export default function App() {
         const list = normalizeSessionList(data.sessions || [], sessionDocsRef.current);
         setSessions(list);
 
-        if (initialActiveDocStatusRef.current === 'indexed' && list.length > 0) {
-          const initialSession = list[0];
+        if (list.length > 0) {
+          const storedSessionId = loadStoredSessionId();
+          const initialSession =
+            (storedSessionId && list.find((s) => s.session_id === storedSessionId)) ||
+            list[0];
           const requestId = ++latestSessionRequestRef.current;
+          saveStoredSessionId(initialSession.session_id);
           setActiveSessionId(initialSession.session_id);
           setSelectedSessionDocument(
             resolveSessionDocument(initialSession, sessionDocsRef.current)
           );
           await loadMessagesForSession(initialSession.session_id, requestId);
+        } else {
+          clearStoredSessionId();
         }
       } catch (error) {
         if (isMounted) {
@@ -328,6 +359,7 @@ export default function App() {
   const handleNewChat = () => {
     if (isGenerating || isCreatingSession || isSendingRef.current) return;
     latestSessionRequestRef.current += 1;
+    clearStoredSessionId();
     setChatError('');
     setIsLoadingMessages(false);
     setActiveSessionId(null);
@@ -349,6 +381,7 @@ export default function App() {
 
     const requestId = ++latestSessionRequestRef.current;
     const targetSession = sessions.find((s) => s.session_id === sessionId);
+    saveStoredSessionId(sessionId);
     setActiveSessionId(sessionId);
     setSelectedSessionDocument(
       resolveSessionDocument(targetSession, sessionDocsRef.current)
@@ -416,6 +449,7 @@ export default function App() {
 
       // Open a genuinely new blank conversation in frontend state (session created on first message)
       latestSessionRequestRef.current += 1;
+      clearStoredSessionId();
       setIsLoadingMessages(false);
       setActiveSessionId(null);
       setSelectedSessionDocument(null);
@@ -446,10 +480,7 @@ export default function App() {
         setIsCreatingSession(true);
         setIsGenerating(true);
 
-        const created = await createSession({
-          documentId: docForNewSession.documentId,
-          documentFilename: docForNewSession.fileName,
-        });
+        const created = await createSession();
 
         targetSessionId = created.session_id;
         sessionCreatedNow = true;
@@ -471,13 +502,14 @@ export default function App() {
           created_at: created.created_at || new Date().toISOString(),
           ...(createdDoc.status === 'indexed'
             ? {
-                document_id: createdDoc.documentId || null,
-                document_filename: createdDoc.fileName,
+                document_id: created.document_id ?? (createdDoc.documentId || null),
+                document_name: created.document_name ?? createdDoc.fileName,
               }
             : {}),
         };
 
         latestSessionRequestRef.current += 1;
+        saveStoredSessionId(targetSessionId);
         setActiveSessionId(targetSessionId);
         setSelectedSessionDocument(createdDoc);
         setSessions((prev) => dedupeSessions([newSession, ...prev]));
@@ -518,8 +550,8 @@ export default function App() {
                     ...(response.title ? { title: response.title } : {}),
                     ...(responseDoc
                       ? {
-                          document_id: responseDoc.documentId || null,
-                          document_filename: responseDoc.fileName || null,
+                          document_id: response.document_id ?? (responseDoc.documentId || null),
+                          document_name: response.document_name ?? (responseDoc.fileName || null),
                         }
                       : {}),
                   }
@@ -618,11 +650,17 @@ export default function App() {
 
           <MessageInput
             activeDocument={displayedDocument}
+            hasActiveSession={Boolean(activeSessionId)}
             isGenerating={isGenerating || isCreatingSession}
             onSendMessage={handleSendMessage}
             onOpenUploadModal={() => {
               setUploadState(INITIAL_UPLOAD_STATE);
               setIsUploadModalOpen(true);
+            }}
+            onMissingSessionDocument={() => {
+              setChatError(
+                'This conversation does not have an associated document. Upload a document or start a New Chat to ask questions.'
+              );
             }}
           />
         </main>
