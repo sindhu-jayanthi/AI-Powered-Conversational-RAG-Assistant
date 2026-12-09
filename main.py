@@ -7,7 +7,6 @@ from database.models import User, ChatSession
 from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
-from services.active_document_service import get_active_document, set_active_document
 from services.title_service import generate_chat_title
 from services.chat_history_service import get_chat_history
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request
@@ -33,12 +32,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(
-    title="Conversational RAG Chatbot",
-    description="Upload documents and build a searchable knowledge base",
-    version="1.0.0",
-    lifespan=lifespan
-)
+
 
 app = FastAPI(
     title="AI-Powered Conversational RAG Assistant",
@@ -46,9 +40,21 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 class ChatRequest(BaseModel):
     session_id: str
     question: str
+class CreateSessionRequest(BaseModel):
+    document_id: str
+    document_name: str
 
 
 @app.get("/")
@@ -56,6 +62,7 @@ async def root():
     return {
         "message": "Conversational RAG API is running"
     }
+
 
 
 @app.post("/documents/upload")
@@ -85,28 +92,25 @@ async def upload_document(
             detail="Uploaded file is empty"
         )
 
-    # Give the stored file a unique name
+    # Generate a unique temporary filename
     stored_filename = f"{uuid4()}{extension}"
     file_path = UPLOAD_DIRECTORY / stored_filename
 
     try:
-        # Save the uploaded file
+        # Step 1: Save uploaded file temporarily
         file_path.write_bytes(content)
 
-        # Reuse the embedding model loaded at startup
+        # Step 2: Process document and store embeddings in Neon
         result = await run_in_threadpool(
             ingest_document,
             str(file_path),
             request.app.state.embeddings
         )
 
-        # Persist original filename alongside internal UUID file_name
-        set_active_document(
-            document_id=result["document_id"],
-            file_name=result["file_name"],
-            original_filename=file.filename
-        )
+        # Step 3: Delete original file after successful ingestion
+        file_path.unlink(missing_ok=True)
 
+        # Step 4: Return document information to frontend
         return {
             "success": True,
             "original_filename": file.filename,
@@ -121,8 +125,14 @@ async def upload_document(
             detail=str(error)
         )
 
-    except Exception:
+    except Exception as error:
+        import traceback
+
+        # Clean up temporary file after failure
         file_path.unlink(missing_ok=True)
+
+        print("DOCUMENT PROCESSING ERROR:")
+        traceback.print_exc()
 
         raise HTTPException(
             status_code=500,
@@ -131,8 +141,6 @@ async def upload_document(
 
     finally:
         await file.close()
-
-
 
 
 
@@ -260,42 +268,41 @@ async def chat_with_document(
     except HTTPException:
         raise
 
+
     except Exception as error:
-        print(f"Chat error: {error}")
+
+        import traceback
+
+        print("CHAT PROCESSING ERROR:")
+
+        traceback.print_exc()
 
         raise HTTPException(
-            status_code=500,
-            detail="Unable to process your question"
-        )
 
+            status_code=500,
+
+            detail="Unable to process your question"
+
+        )
 GUEST_EMAIL = "guest@rag-chatbot.local"
 
 
 
 @app.post("/sessions")
-async def create_chat_session():
+async def create_chat_session(request: CreateSessionRequest):
 
-    # Step 1: Get the currently active document
-    active_document = get_active_document()
-
-    if not active_document:
-        raise HTTPException(
-            status_code=400,
-            detail="Please upload a document before starting a conversation"
-        )
-
-    document_id = active_document.get("document_id")
-    document_name = active_document.get("original_filename") or active_document.get("file_name")
+    document_id = request.document_id
+    document_name = request.document_name
 
     if not document_id or not document_name:
         raise HTTPException(
             status_code=400,
-            detail="Active document information is incomplete"
+            detail="Document information is required"
         )
 
     async with AsyncSessionLocal() as db:
         try:
-            # Step 2: Find the development guest user
+            # Step 1: Find the guest user
             result = await db.execute(
                 select(User).where(
                     User.email == GUEST_EMAIL
@@ -304,13 +311,13 @@ async def create_chat_session():
 
             guest_user = result.scalar_one_or_none()
 
-            # Step 3: Create guest user if necessary
+            # Step 2: Create guest user if necessary
             if guest_user is None:
                 guest_user = User(email=GUEST_EMAIL)
                 db.add(guest_user)
                 await db.flush()
 
-            # Step 4: Create session with document association
+            # Step 3: Create session with document association
             new_session = ChatSession(
                 user_id=guest_user.id,
                 title="New Chat",
@@ -320,7 +327,7 @@ async def create_chat_session():
 
             db.add(new_session)
 
-            # Step 5: Save session
+            # Step 4: Save session
             await db.commit()
             await db.refresh(new_session)
 
@@ -342,7 +349,6 @@ async def create_chat_session():
                 status_code=500,
                 detail="Unable to create chat session"
             )
-
 
 @app.get("/sessions")
 async def get_sessions():

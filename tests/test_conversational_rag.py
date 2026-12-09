@@ -2,50 +2,44 @@
 import asyncio
 import selectors
 
+from uuid import uuid4
+
 from services.embedding_service import get_embedding_model
-from services.vector_service import load_vector_store,create_vector_store
 from services.conversational_rag_service import conversational_rag
-
-
-SESSION_ID = "550e8400-e29b-41d4-a716-446655440000"
 
 
 async def test_conversational_rag():
 
+    print("Loading embedding model...")
     embeddings = get_embedding_model()
 
-    vector_store = load_vector_store(
-        embeddings,
-        collection_name="pdf_documents"
+    session_id = str(uuid4())
+
+    document_id = "7e68c6ce-c068-4756-8d33-0b39282bd8aa"
+
+    print("\nTesting conversational RAG...")
+
+    response = await conversational_rag(
+        embeddings=embeddings,
+        session_id=session_id,
+        document_id=document_id,
+        question="What is Retrieval Augmented Generation?"
     )
 
-    questions = [
-        "What is the maximum file upload size?",
-        "Can I upload a 30 MB file?"
-    ]
+    print("\nRAG RESPONSE")
+    print("------------")
 
-    for question in questions:
+    print("Question:", response["question"])
+    print("Standalone question:", response["standalone_question"])
+    print("\nGenerated answer:")
+    print(response["answer"])
 
-        print("\nUSER QUESTION:")
-        print(question)
+    print("\nRetrieved documents:", len(response["documents"]))
 
-        response = await conversational_rag(
-            vector_store=vector_store,
-            session_id=SESSION_ID,
-            question=question
-        )
+    assert response["answer"]
+    assert len(response["documents"]) > 0
 
-        print("\nREWRITTEN QUESTION:")
-        print(response["standalone_question"])
-
-        print("\nCHATBOT ANSWER:")
-        print(response["answer"])
-
-        print("\nSOURCES:")
-
-        for doc in response["documents"]:
-            print("File:", doc.metadata.get("source"))
-            print("Page:", doc.metadata.get("page"))
+    print("\nSUCCESS: Complete conversational RAG test passed!")
 
 
 if __name__ == "__main__":

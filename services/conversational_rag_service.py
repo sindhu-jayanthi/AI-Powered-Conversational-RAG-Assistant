@@ -2,7 +2,7 @@
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import HumanMessage, AIMessage
-
+import asyncio
 from services.vector_service import (
     load_vector_store,
     get_document_retriever
@@ -74,8 +74,10 @@ async def conversational_rag(embeddings, session_id: str,document_id: str, quest
         else:
             standalone_question = question
 
-        documents = await retriever.ainvoke(standalone_question)
-
+        documents = await asyncio.to_thread(
+                retriever.invoke,
+          standalone_question
+        )
         answer_prompt = get_rag_prompt()
         answer_chain = answer_prompt | llm | StrOutputParser()
 

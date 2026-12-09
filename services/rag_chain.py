@@ -8,6 +8,7 @@ from langchain_core.output_parsers import StrOutputParser
 from services.retriever_service import get_retriever
 from services.prompt_service import get_rag_prompt
 from services.llm_service import get_llm
+from services.active_document_service import get_active_document
 
 
 # Format retrieved documents into context
@@ -18,8 +19,14 @@ def format_docs(docs): ##Now the prompt receives one string instead of a list of
 
 
 def create_rag_chain(vector_store):
+    active_document = get_active_document()
 
-    retriever = get_retriever(vector_store)
+    if not active_document:
+        raise ValueError("Please upload a document before asking questions.")
+
+    document_id = active_document["document_id"]
+
+    retriever = get_retriever(vector_store,document_id=document_id)
 
     prompt = get_rag_prompt()
 

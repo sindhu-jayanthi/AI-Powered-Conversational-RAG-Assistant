@@ -13,3 +13,4 @@ frontend/.env.local
 # Python testing
 .pytest_cache/
 .coverage
+active_document.json

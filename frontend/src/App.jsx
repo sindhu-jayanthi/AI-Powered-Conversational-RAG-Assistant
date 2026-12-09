@@ -480,7 +480,18 @@ export default function App() {
         setIsCreatingSession(true);
         setIsGenerating(true);
 
-        const created = await createSession();
+        if (
+          docForNewSession.status !== 'indexed' ||
+          !docForNewSession.documentId ||
+          !docForNewSession.fileName
+        ) {
+          throw new Error('Please upload and index a document first.');
+        }
+
+        const created = await createSession({
+          documentId: docForNewSession.documentId,
+          documentName: docForNewSession.fileName,
+        });
 
         targetSessionId = created.session_id;
         sessionCreatedNow = true;

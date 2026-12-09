@@ -1,22 +1,53 @@
 
+import os
 from pathlib import Path
-from langchain_chroma import Chroma
+
+from dotenv import load_dotenv
+from sqlalchemy.engine import make_url
+from langchain_postgres import PGVector
 
 
-# Get the project root directory
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv()
 
-# Use one absolute ChromaDB directory everywhere
-CHROMA_DIRECTORY = str(PROJECT_ROOT / "chroma_db")
+# Embedding dimensions for all-MiniLM-L6-v2
+EMBEDDING_DIMENSIONS = 384
+
+# PostgreSQL collection configuration
+USE_JSONB = True
+
+
+def get_vector_connection_string():
+    """
+    Build a synchronous Psycopg connection URL
+    from the existing Neon DATABASE_URL.
+    """
+
+    database_url = os.getenv("DATABASE_URL")
+
+    if not database_url:
+        raise ValueError("DATABASE_URL is not configured")
+
+    url = make_url(database_url)
+
+    # Use Psycopg 3 for LangChain PGVector
+    sync_url = url.set(
+        drivername="postgresql+psycopg"
+    )
+
+    return sync_url.render_as_string(
+        hide_password=False
+    )
 
 
 def create_vector_store(chunks, embeddings, collection_name):
 
-    vector_store = Chroma.from_documents(
+    vector_store = PGVector.from_documents(
         documents=chunks,
         embedding=embeddings,
         collection_name=collection_name,
-        persist_directory=CHROMA_DIRECTORY
+        connection=get_vector_connection_string(),
+        embedding_length=EMBEDDING_DIMENSIONS,
+        use_jsonb=USE_JSONB
     )
 
     return vector_store
@@ -24,24 +55,32 @@ def create_vector_store(chunks, embeddings, collection_name):
 
 def load_vector_store(embeddings, collection_name):
 
-    vector_store = Chroma(
+    vector_store = PGVector(
+        embeddings=embeddings,
         collection_name=collection_name,
-        embedding_function=embeddings,
-        persist_directory=CHROMA_DIRECTORY
+        connection=get_vector_connection_string(),
+        embedding_length=EMBEDDING_DIMENSIONS,
+        use_jsonb=USE_JSONB
     )
 
     return vector_store
 
-def add_documents_to_vector_store(chunks, embeddings, collection_name, document_id):
+
+def add_documents_to_vector_store(
+    chunks,
+    embeddings,
+    collection_name,
+    document_id
+):
+
     vector_store = load_vector_store(
         embeddings=embeddings,
         collection_name=collection_name
     )
 
-    from pathlib import Path
-
     for chunk in chunks:
         chunk.metadata["document_id"] = document_id
+
         chunk.metadata["file_name"] = Path(
             chunk.metadata.get("source", "unknown")
         ).name
@@ -57,17 +96,22 @@ def add_documents_to_vector_store(chunks, embeddings, collection_name, document_
     )
 
     return vector_store
+
+
 def get_document_retriever(
     vector_store,
     document_id: str,
     k: int = 3
 ):
+
     return vector_store.as_retriever(
         search_type="similarity",
         search_kwargs={
             "k": k,
             "filter": {
-                "document_id": document_id
+                "document_id": {
+                    "$eq": document_id
+                }
             }
         }
     )

@@ -47,8 +47,14 @@ export async function fetchSessions() {
   return requestJson('/sessions', { method: 'GET' });
 }
 
-export async function createSession() {
-  return requestJson('/sessions', { method: 'POST' });
+export async function createSession({ documentId, documentName }) {
+  return requestJson('/sessions', {
+    method: 'POST',
+    body: JSON.stringify({
+      document_id: documentId,
+      document_name: documentName,
+    }),
+  });
 }
 
 export async function fetchSessionMessages(sessionId) {
